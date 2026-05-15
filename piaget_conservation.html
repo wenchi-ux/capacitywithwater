@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>皮亞傑水量守恆實驗</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            margin: 0;
+            color: #333;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 6px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin: 0 0 30px;
+            font-size: 15px;
+        }
+
+        /* ── 杯子舞台 ── */
+        .stage {
+            display: flex;
+            gap: 60px;
+            align-items: flex-end;
+            padding: 50px 60px 40px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .cup-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cup {
+            border: 4px solid #bdc3c7;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            position: relative;
+            background-color: rgba(255,255,255,0.8);
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        /* A、B：寬矮杯 */
+        .cup-wide { width: 120px; height: 120px; }
+        /* C：高瘦杯 */
+        .cup-tall { width: 60px; height: 240px; }
+
+        .water {
+            width: 100%;
+            background: linear-gradient(180deg, #6dd5ed 0%, #2193b0 100%);
+            transition: height 1.1s ease-in-out;
+            border-radius: 0 0 6px 6px;
+            flex-shrink: 0;
+        }
+
+        .cup-label {
+            font-weight: bold;
+            font-size: 20px;
+            color: #34495e;
+        }
+
+        /* 互補性輔助線 */
+        .comp-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        .comp-overlay.visible { opacity: 1; }
+
+        .comp-width-line {
+            position: absolute;
+            top: -22px;
+            left: 0; right: 0;
+            border-top: 2px dashed #e67e22;
+            display: flex;
+            justify-content: center;
+            padding-bottom: 4px;
+        }
+        .comp-width-line span {
+            position: absolute;
+            top: -18px;
+            font-size: 12px;
+            color: #e67e22;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .comp-height-line {
+            position: absolute;
+            right: -36px;
+            bottom: 0;
+            border-right: 2px dashed #e67e22;
+            display: flex;
+            align-items: center;
+        }
+        .comp-height-line span {
+            position: absolute;
+            right: 6px;
+            font-size: 12px;
+            color: #e67e22;
+            font-weight: bold;
+            white-space: nowrap;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+        }
+
+        /* ── 倒水控制區 ── */
+        .pour-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 640px;
+        }
+
+        .pour-section-title {
+            font-size: 14px;
+            color: #888;
+            text-align: center;
+            margin: 0 0 14px;
+            letter-spacing: 0.05em;
+        }
+
+        .pour-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pour-btn {
+            padding: 11px 8px;
+            font-size: 15px;
+            font-weight: bold;
+            color: white;
+            background-color: #5d8aa8;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s, opacity 0.2s;
+            letter-spacing: 0.05em;
+        }
+        .pour-btn:hover:not(:disabled) { background-color: #4a7a96; }
+        .pour-btn:active:not(:disabled) { transform: scale(0.95); }
+        .pour-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ── 概念按鈕 ── */
+        .concept-section {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-concept {
+            padding: 11px 18px;
+            font-size: 15px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-concept:active { transform: scale(0.95); }
+
+        .btn-identity     { background-color: #9b59b6; }
+        .btn-identity:hover { background-color: #8e44ad; }
+        .btn-reversibility  { background-color: #2ecc71; }
+        .btn-reversibility:hover { background-color: #27ae60; }
+        .btn-compensation   { background-color: #e67e22; }
+        .btn-compensation:hover { background-color: #d35400; }
+        .btn-reset          { background-color: #95a5a6; }
+        .btn-reset:hover    { background-color: #7f8c8d; }
+
+        /* ── 解說框 ── */
+        .desc-box {
+            background: white;
+            padding: 18px 26px;
+            border-radius: 10px;
+            border-left: 6px solid #34495e;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            max-width: 640px;
+            width: 100%;
+            transition: border-color 0.3s;
+        }
+
+        .desc-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 0 0 8px;
+        }
+
+        .desc-text {
+            font-size: 15px;
+            color: #555;
+            margin: 0;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<h1>水量一樣多嗎？</h1>
+<p class="subtitle">A、B 兩杯原本一樣多，試著把水倒來倒去，觀察水位的變化。</p>
+
+<!-- 杯子舞台 -->
+<div class="stage">
+    <!-- A 杯 -->
+    <div class="cup-wrapper">
+        <div class="cup cup-wide" id="cupA">
+            <div class="water" id="waterA"></div>
+            <div class="comp-overlay" id="compA">
+                <div class="comp-width-line"><span>寬度大</span></div>
+                <div class="comp-height-line" id="compHeightA"><span>高度低</span></div>
+            </div>
+        </div>
+        <div class="cup-label">A 杯</div>
+    </div>
+
+    <!-- B 杯 -->
+    <div class="cup-wrapper">
+        <div class="cup cup-wide" id="cupB">
+            <div class="water" id="waterB"></div>
+        </div>
+        <div class="cup-label">B 杯</div>
+    </div>
+
+    <!-- C 杯 -->
+    <div class="cup-wrapper">
+        <div class="cup cup-tall" id="cupC">
+            <div class="water" id="waterC"></div>
+            <div class="comp-overlay" id="compC">
+                <div class="comp-width-line"><span>寬度窄</span></div>
+                <div class="comp-height-line" id="compHeightC"><span>高度高</span></div>
+            </div>
+        </div>
+        <div class="cup-label">C 杯</div>
+    </div>
+</div>
+
+<!-- 倒水按鈕 -->
+<div class="pour-section">
+    <p class="pour-section-title">倒水方向</p>
+    <div class="pour-grid">
+        <button class="pour-btn" id="btnAB" onclick="pour('A','B')">A → B</button>
+        <button class="pour-btn" id="btnBC" onclick="pour('B','C')">B → C</button>
+        <button class="pour-btn" id="btnAC" onclick="pour('A','C')">A → C</button>
+        <button class="pour-btn" id="btnBA" onclick="pour('B','A')">B → A</button>
+        <button class="pour-btn" id="btnCB" onclick="pour('C','B')">C → B</button>
+        <button class="pour-btn" id="btnCA" onclick="pour('C','A')">C → A</button>
+    </div>
+</div>
+
+<!-- 概念按鈕 -->
+<div class="concept-section">
+    <button class="btn-concept btn-identity"     onclick="showIdentity()">1. 同一性</button>
+    <button class="btn-concept btn-reversibility" onclick="showReversibility()">2. 可逆性</button>
+    <button class="btn-concept btn-compensation"  onclick="showCompensation()">3. 互補性</button>
+    <button class="btn-concept btn-reset"         onclick="resetAll()">重置</button>
+</div>
+
+<!-- 解說框 -->
+<div class="desc-box" id="descBox">
+    <p class="desc-title" id="descTitle">開始實驗</p>
+    <p class="desc-text"  id="descText">先把 B 杯的水倒入 C 杯，觀察看看 A 杯和 C 杯的水是否一樣多？</p>
+</div>
+
+<script>
+    // ── 杯子規格 ──────────────────────────────────
+    const CUP = {
+        A: { width: 120, maxH: 120 },
+        B: { width: 120, maxH: 120 },
+        C: { width:  60, maxH: 240 },
+    };
+
+    // ── 水量狀態 ──────────────────────────────────
+    let vol = { A: 7200, B: 7200, C: 0 };
+    let animating = false;
+
+    // ── DOM 參考 ─────────────────────────────────
+    const waterEl = {
+        A: document.getElementById('waterA'),
+        B: document.getElementById('waterB'),
+        C: document.getElementById('waterC'),
+    };
+    const pourBtns = {
+        AB: document.getElementById('btnAB'),
+        BA: document.getElementById('btnBA'),
+        BC: document.getElementById('btnBC'),
+        CB: document.getElementById('btnCB'),
+        AC: document.getElementById('btnAC'),
+        CA: document.getElementById('btnCA'),
+    };
+    const compA       = document.getElementById('compA');
+    const compC       = document.getElementById('compC');
+    const compHeightA = document.getElementById('compHeightA');
+    const compHeightC = document.getElementById('compHeightC');
+    const descBox     = document.getElementById('descBox');
+    const descTitle   = document.getElementById('descTitle');
+    const descText    = document.getElementById('descText');
+
+    // ── 動畫基礎設施 ─────────────────────────────
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function setVolInstant(newVol) {
+        for (const el of Object.values(waterEl)) el.style.transition = 'none';
+        vol = { ...newVol };
+        renderWater();
+        void waterEl.A.offsetWidth; // force reflow
+        for (const el of Object.values(waterEl)) el.style.transition = 'height 1.1s ease-in-out';
+    }
+
+    async function animatePour(from, to) {
+        const maxVol  = CUP[to].width * CUP[to].maxH;
+        const transfer = Math.min(vol[from], maxVol - vol[to]);
+        vol[from] -= transfer;
+        vol[to]   += transfer;
+        renderWater();
+        await sleep(1350);
+    }
+
+    function lockUI() {
+        animating = true;
+        document.querySelectorAll('button').forEach(b => b.disabled = true);
+    }
+
+    function unlockUI() {
+        animating = false;
+        document.querySelectorAll('button').forEach(b => b.disabled = false);
+        updatePourButtons();
+    }
+
+    // ── 渲染水位 ──────────────────────────────────
+    function renderWater() {
+        for (const key of ['A', 'B', 'C']) {
+            const h = vol[key] / CUP[key].width;
+            waterEl[key].style.height = h + 'px';
+        }
+        updateCompLines();
+        if (!animating) updatePourButtons();
+    }
+
+    // ── 啟用/停用倒水按鈕 ─────────────────────────
+    function updatePourButtons() {
+        const pairs = [['A','B'],['B','A'],['B','C'],['C','B'],['A','C'],['C','A']];
+        for (const [f, t] of pairs) {
+            const maxVol = CUP[t].width * CUP[t].maxH;
+            pourBtns[f + t].disabled = vol[f] === 0 || vol[t] >= maxVol;
+        }
+    }
+
+    // ── 同步互補線高度 ────────────────────────────
+    function updateCompLines() {
+        compHeightA.style.height = (vol.A / CUP.A.width) + 'px';
+        compHeightC.style.height = (vol.C / CUP.C.width) + 'px';
+    }
+
+    // ── 倒水動作（自由倒水區） ─────────────────────
+    function pour(from, to) {
+        if (animating) return;
+        hideComp();
+        const maxVol   = CUP[to].width * CUP[to].maxH;
+        const transfer = Math.min(vol[from], maxVol - vol[to]);
+        if (transfer <= 0) return;
+        vol[from] -= transfer;
+        vol[to]   += transfer;
+        renderWater();
+        setDesc('', `將 ${from} 杯的水倒入 ${to} 杯。`, '#34495e');
+    }
+
+    // ── 同一性：重播倒水，說明「只是換杯子」 ──────────
+    async function showIdentity() {
+        if (animating) return;
+        lockUI();
+        hideComp();
+        setVolInstant({ A: 7200, B: 7200, C: 0 });
+        setDesc('【同一性 Identity】', 'A 和 B 裝了一樣多的水，現在把 B 杯的水倒入 C 杯…', '#8e44ad');
+        await sleep(1000);
+        await animatePour('B', 'C');
+        setDesc('【同一性 Identity】',
+            '水只是從 B 換到了 C 杯，沒有加水、也沒有漏水。A 和 C 的水量完全一樣多！',
+            '#8e44ad');
+        unlockUI();
+    }
+
+    // ── 可逆性：把 C 倒回 B，驗證 A＝B ───────────────
+    async function showReversibility() {
+        if (animating) return;
+        lockUI();
+        hideComp();
+        setVolInstant({ A: 7200, B: 0, C: 7200 });
+        setDesc('【可逆性 Reversibility】', 'B 杯的水已倒入 C 杯。現在把 C 杯的水倒回 B 杯…', '#27ae60');
+        await sleep(1000);
+        await animatePour('C', 'B');
+        setDesc('【可逆性 Reversibility】',
+            'A 和 B 又一樣高了！只要能「倒回去」，就能證明水量從未改變。',
+            '#27ae60');
+        unlockUI();
+    }
+
+    // ── 互補性：標示 A 寬、C 高，說明互補 ─────────────
+    async function showCompensation() {
+        if (animating) return;
+        lockUI();
+        setVolInstant({ A: 7200, B: 0, C: 7200 });
+        await sleep(500);
+        compA.classList.add('visible');
+        compC.classList.add('visible');
+        setDesc('【互補性 Compensation】',
+            'C 杯看起來比較高，只是因為 C 杯比較「瘦」。寬度減少剛好被高度增加補回來——兩杯體積完全相同。',
+            '#d35400');
+        unlockUI();
+    }
+
+    function hideComp() {
+        compA.classList.remove('visible');
+        compC.classList.remove('visible');
+    }
+
+    // ── 重置 ─────────────────────────────────────
+    function resetAll() {
+        if (animating) return;
+        hideComp();
+        setVolInstant({ A: 7200, B: 7200, C: 0 });
+        setDesc('開始實驗', '先把 B 杯的水倒入 C 杯，觀察看看 A 杯和 C 杯的水是否一樣多？', '#34495e');
+    }
+
+    // ── 解說輔助 ─────────────────────────────────
+    function setDesc(title, text, color) {
+        descTitle.textContent     = title;
+        descText.textContent      = text;
+        descTitle.style.color     = color || '#2c3e50';
+        descBox.style.borderColor = color || '#34495e';
+    }
+
+    // ── 初始化（瞬間設定初始水位）────────────────────
+    for (const el of Object.values(waterEl)) el.style.transition = 'none';
+    renderWater();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        for (const el of Object.values(waterEl)) el.style.transition = 'height 1.1s ease-in-out';
+    }));
+</script>
+</body>
+</html>
